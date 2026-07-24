@@ -1,0 +1,24 @@
+name: Product - Quarter - Compare
+turns:
+- user: Show revenue by product for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: product
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: product
+    time_period: '2024'
+- user: Only Q3
+  expected_question: revenue by product for Q3 2024
+  expected_state:
+    metric: revenue
+    group_by: product
+    time_period: '2024'
+- user: Compare with Q2
+  expected_question: compare revenue by product in 2024 with previous period
+  expected_state:
+    metric: revenue
+    group_by: product
+    time_period: '2024'

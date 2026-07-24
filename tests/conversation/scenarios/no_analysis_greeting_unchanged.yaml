@@ -1,0 +1,15 @@
+name: No analysis — greeting unchanged
+turns:
+- user: Show revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    time_period: '2024'
+- user: Hello
+  expected_question: Hello
+  expected_state:
+    metric: revenue
+    time_period: '2024'

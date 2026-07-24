@@ -1,0 +1,11 @@
+name: Multiple sessions — Session A Revenue
+session_id: session_a
+turns:
+- user: Show revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    time_period: '2024'

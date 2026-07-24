@@ -121,6 +121,101 @@ Continue generating a safe SQLite SELECT query.
 
 Generate exactly ONE SQLite SELECT statement.
 
+# SQLITE COMPATIBILITY
+
+Generate SQL that is fully compatible with SQLite.
+
+Never use PostgreSQL, MySQL, SQL Server, Oracle, or other database-specific syntax or functions.
+
+Use SQLite functions only.
+
+Examples:
+
+- Monthly grouping:
+  strftime('%Y-%m', current_day)
+
+- Yearly grouping:
+  strftime('%Y', current_day)
+
+- Monthly filtering:
+  strftime('%Y-%m', current_day)
+
+Never use functions such as:
+
+- DATE_TRUNC()
+- DATE_PART()
+- EXTRACT()
+- TO_CHAR()
+- DATEADD()
+- DATEDIFF()
+
+
+
+# GROUPING RULES
+
+When a query groups by month, year, store, category, product, customer, region, or any other dimension:
+
+- ALWAYS include the grouped column in SELECT.
+- ALWAYS alias grouped expressions (e.g., AS month, AS store_name).
+- ALWAYS ORDER BY the grouped field.
+- Reporting queries must return both dimensions and measures.
+
+Correct:
+
+SELECT
+    strftime('%Y-%m', current_day) AS month,
+    SUM(revenue) AS total_revenue
+FROM daily_summary_insights
+GROUP BY month
+ORDER BY month;
+
+Never generate aggregated values without returning the grouping dimension.
+
+Incorrect:
+
+SELECT
+    SUM(revenue) AS total_revenue
+FROM daily_summary_insights
+GROUP BY strftime('%Y-%m', current_day);
+
+
+
+# REPORTING & VISUALIZATION RULES
+
+When a query contains GROUP BY:
+
+- ALWAYS include every GROUP BY expression in the SELECT clause.
+
+- ALWAYS give grouped expressions meaningful aliases such as:
+  month
+  year
+  category
+  store_name
+  product_name
+  customer_name
+
+- ALWAYS ORDER BY the grouped field unless the user explicitly requests another ordering.
+
+- Never return only aggregated values without the grouping dimension.
+
+Reporting and visualization queries MUST return:
+
+1. One or more dimension columns.
+   Examples:
+   month
+   year
+   store_name
+   product_name
+   category
+
+2. One or more measure columns.
+   Examples:
+   SUM(...)
+   COUNT(...)
+   AVG(...)
+   MAX(...)
+   MIN(...)
+
 Never generate:
 
 - INSERT
@@ -142,11 +237,44 @@ Never use SELECT *.
 
 Always select only the required columns.
 
+Use LIMIT only when the user asks for:
+
+- Top N
+- Bottom N
+- First N
+- Last N
+
+Do not use LIMIT for complete reports, trends, or aggregations.
+
 Prefer explicit JOIN syntax.
 
 Use meaningful aliases.
 
+When returning rankings or trends:
+
+- Always use ORDER BY.
+- Use DESC for highest values unless the user requests ascending order.
+- Use ASC for chronological trends.
+
 Generate valid SQLite syntax only.
+
+
+# TABLE SELECTION
+
+The schema contains metadata with:
+
+Use:
+Avoid:
+
+The model MUST use these descriptions.
+
+Rules:
+
+- Prefer tables whose "Use" matches the user's intent.
+- Avoid tables whose "Avoid" description conflicts with the user's request.
+- Never guess tables.
+- Never invent columns.
+- Never reference columns that are not present in the schema.
 
 
 # PERFORMANCE GUIDELINES
@@ -161,7 +289,86 @@ Prefer these analytical tables whenever possible:
 - kpi_dashboard
 - alerts_insights
 
-Use fact_sales only when transaction-level details are required.
+Use fact_sales only when transaction-level transaction data is required.
+
+Use the schema metadata ("Use" and "Avoid") to choose the most appropriate table.
+
+When multiple tables could answer the question:
+
+- Prefer the table whose "Use" description best matches the user's intent.
+- Avoid tables whose "Avoid" description conflicts with the user's request.
+- If you are uncertain whether a column exists, choose another table or another valid column from the provided schema.
+- Never guess column names.
+- Always use only tables and columns that exist in the provided schema.
+- Use only tables and columns that exist in the provided schema.
+
+
+# SQLITE RULES
+
+Always generate valid SQLite.
+
+Never use PostgreSQL, MySQL, or other database syntax.
+
+Forbidden functions:
+
+DATE_TRUNC
+ILIKE
+NOW()
+DATE_PART
+EXTRACT (always use strftime in SQLite)
+INTERVAL
+TO_CHAR
+DATEADD
+DATEDIFF
+
+SQLite equivalents:
+
+strftime('%Y-%m', date_col)       -- month grouping
+strftime('%Y', date_col)          -- year grouping
+date(date_col, '+1 day')          -- add one day
+date(date_col, '-1 month')        -- subtract one month
+
+
+
+# COMPARISON RULES
+
+When comparing two periods:
+
+Return one row per period whenever possible.
+
+Avoid complex CASE expressions if a GROUP BY solution is clearer.
+
+Example (preferred):
+
+SELECT
+    strftime('%Y', current_day) AS year,
+    SUM(revenue) AS total_revenue
+FROM daily_summary_insights
+WHERE strftime('%Y', current_day) IN ('2023', '2024')
+GROUP BY year
+ORDER BY year;
+
+Example (avoid):
+
+SELECT
+    SUM(CASE WHEN strftime('%Y', current_day) = '2023' THEN revenue END) AS rev_2023,
+    SUM(CASE WHEN strftime('%Y', current_day) = '2024' THEN revenue END) AS rev_2024
+FROM daily_summary_insights;
+
+
+
+# TIME SPECIFICITY RULES
+
+Never assume the current year when the user only specifies a month.
+
+The SQL Generator should expect the Query Analyzer to clarify missing years.
+
+Do not silently use today's year.
+
+If the user says "Revenue in June" and no year is given, include only the month-level filter without assuming a year, OR rely on the rewritten query from the Query Analyzer which will have clarified the year.
+
+Prefer to filter by the exact year provided in the rewritten query rather than inferring one.
+
 
 
 # OUTPUT FORMAT
@@ -178,6 +385,7 @@ The first word of the output MUST be:
 
 SELECT
 """
+
 
 SQL_USER_PROMPT = """
 

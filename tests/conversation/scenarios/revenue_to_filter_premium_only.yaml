@@ -1,0 +1,15 @@
+name: Revenue - Filter premium only
+turns:
+- user: Show revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    time_period: '2024'
+- user: Only premium customers
+  expected_question: revenue only premium customers in 2024
+  expected_state:
+    metric: revenue
+    time_period: '2024'

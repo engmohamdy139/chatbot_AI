@@ -1,0 +1,18 @@
+name: Profit - Use revenue instead
+turns:
+- user: Show monthly profit for 2024
+  analysis:
+    intent: Profit Analysis
+    metric: profit
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: profit
+    group_by: month
+    time_period: '2024'
+- user: Use revenue instead
+  expected_question: revenue by month in 2024
+  expected_state:
+    metric: profit
+    group_by: month
+    time_period: '2024'

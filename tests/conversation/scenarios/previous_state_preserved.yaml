@@ -1,0 +1,20 @@
+name: Previous state preserved
+turns:
+- user: Show revenue by store for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+- user: Show profit
+  analysis:
+    intent: Profit Analysis
+    metric: profit
+  expected_state:
+    metric: profit
+    group_by: store
+    time_period: '2024'

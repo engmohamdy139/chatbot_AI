@@ -53,7 +53,8 @@ class SQLValidator:
         if tree is None:
             return False, "Could not parse SQL statement"
 
-        if not isinstance(tree, exp.Select):
+        allowed_types = (exp.Select, exp.SetOperation)
+        if not isinstance(tree, allowed_types):
             return False, "Only SELECT statements are allowed"
 
         return True, ""

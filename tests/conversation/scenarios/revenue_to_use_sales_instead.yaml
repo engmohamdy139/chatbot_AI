@@ -1,0 +1,17 @@
+name: Revenue - Use sales instead
+turns:
+- user: Show monthly revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Use sales instead
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'

@@ -1,0 +1,24 @@
+name: Revenue to January to Draw
+turns:
+- user: Show monthly revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Only January
+  expected_question: revenue by month for Jan 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Draw it
+  expected_question: show revenue by month chart for 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'

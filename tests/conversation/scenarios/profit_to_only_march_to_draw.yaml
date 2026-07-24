@@ -1,0 +1,24 @@
+name: Profit - Only March - Draw
+turns:
+- user: Show profit by month for 2024
+  analysis:
+    intent: Profit Analysis
+    metric: profit
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: profit
+    group_by: month
+    time_period: '2024'
+- user: Only March
+  expected_question: profit by month for Mar 2024
+  expected_state:
+    metric: profit
+    group_by: month
+    time_period: '2024'
+- user: Draw it
+  expected_question: show profit by month chart for 2024
+  expected_state:
+    metric: profit
+    group_by: month
+    time_period: '2024'

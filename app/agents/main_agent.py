@@ -4,17 +4,19 @@ import logging
 import re
 from datetime import datetime
 from dataclasses import dataclass
-from typing import Any, Dict, Any, Optional
+from typing import Any, Dict, Optional
 from app.agents.sql_agent import SQLAgentResult, sql_agent
 from app.agents.web_search_agent import SearchToolResult,web_search_tool
-from app.core.security import pii_masker
+from app.core.config import settings
 from app.infrastructure.llm_client import openai_client
+from app.observability.llm_observer import observe_llm_call
 from app.memory.conversation import conversation_buffer
-from app.memory.schema_cache import schema_cache
+from app.memory.business_context import business_context_manager
 from app.memory.user_profile import UserProfile, user_profile_store
 from app.tools.context_tools import context_tools
 from app.tools.viz_tool import viz_tool
-
+from app.planning.visualization_policy import VisualizationPolicy, visualization_policy
+from app.agents.llm_query_analyzer import QueryAnalysisResult, query_analyzer
 
 
 
@@ -96,6 +98,9 @@ class MainAgent:
         self._web_search_tool = web_search_tool
         self._viz_tool = viz_tool
         self._context_tools = context_tools
+        self._query_analyzer = query_analyzer
+        self._visualization_policy = visualization_policy
+        self._business_context_manager = business_context_manager
 
     def process(
         self,
@@ -106,6 +111,7 @@ class MainAgent:
     ) -> MainAgentResult:
     
         question = _normalize_dates_in_text(question)
+        question = self._business_context_manager.resolve(session_id, question)
 
         try:
             conversation_buffer.add_turn(session_id, "user", question)
@@ -114,12 +120,29 @@ class MainAgent:
 
             tool_name = self._select_tool(question, session_id)
 
+            analysis = None
+            if tool_name in ("sql", "visualization"):
+                analysis = self._query_analyzer.analyze(question)
+                if analysis.requires_clarification:
+                    result = MainAgentResult(
+                        answer=analysis.clarification_question or ""
+                    )
+                    conversation_buffer.add_turn(
+                        session_id,
+                        "assistant",
+                        result.answer,
+                    )
+                    return result
+                question = analysis.rewritten_query
+                self._business_context_manager.update(session_id, analysis, question)
+
             if tool_name == "sql":
                 result = self._handle_sql_query(
                     question,
                     user_id,
                     profile,
                     generate_chart,
+                    intent=analysis.intent if analysis else "",
                 )
 
             elif tool_name == "web_search":
@@ -138,6 +161,7 @@ class MainAgent:
                     question,
                     user_id,
                     profile,
+                    intent=analysis.intent if analysis else "",
                 )
 
             else:
@@ -189,7 +213,12 @@ class MainAgent:
             },
         ]
         try:
-            response = openai_client.chat(messages, temperature=0.0, max_tokens=256)
+            response = observe_llm_call(
+                operation="select_tool",
+                model=settings.openai_model,
+                prompt=messages,
+                callable=lambda: openai_client.chat(messages, temperature=0.0, max_tokens=256),
+            )
             response = response.strip()
             if response.startswith("```"):
                 response = re.sub(r"^```(?:json)?\s*", "", response)
@@ -245,10 +274,15 @@ class MainAgent:
             },
         ]
 
-        return openai_client.chat(
-            messages=messages,
-            temperature=0.0,
-            max_tokens=max_tokens,
+        return observe_llm_call(
+            operation="generate_response",
+            model=settings.openai_model,
+            prompt=messages,
+            callable=lambda: openai_client.chat(
+                messages=messages,
+                temperature=0.0,
+                max_tokens=max_tokens,
+            ),
         )
     
 
@@ -275,10 +309,15 @@ class MainAgent:
             },
         ]
 
-        return openai_client.chat(
-            messages=messages,
-            temperature=0.0,
-            max_tokens=max_tokens,
+        return observe_llm_call(
+            operation="generate_error_response",
+            model=settings.openai_model,
+            prompt=messages,
+            callable=lambda: openai_client.chat(
+                messages=messages,
+                temperature=0.0,
+                max_tokens=max_tokens,
+            ),
         )
     
     def _handle_sql_query(
@@ -287,9 +326,10 @@ class MainAgent:
         user_id: str,
         profile: UserProfile,
         generate_chart: bool,
+        intent: str = "",
     ) -> MainAgentResult:
 
-        sql_result: SQLAgentResult = self._sql_agent.execute(question, user_id)
+        sql_result: SQLAgentResult = self._sql_agent.execute(question, user_id, intent=intent)
 
         if not sql_result.success:
             return MainAgentResult(
@@ -311,18 +351,12 @@ class MainAgent:
             max_tokens=700,
         )
 
-        chart_path = None
-
-        if generate_chart and masked_data:
-            try:
-                chart_path = self._viz_tool.create_chart(
-                    data=masked_data[:50],
-                    title=f"Query Results: {question[:50]}",
-                    chart_type=profile.chart_preference,
-                )
-            except Exception as e:
-                logger.warning("Chart generation failed: %s", e)
-
+        chart_path = self._decide_chart(
+            question=question,
+            masked_data=masked_data,
+            generate_chart=generate_chart,
+            profile=profile,
+        )
 
         return MainAgentResult(
             answer=answer,
@@ -422,22 +456,84 @@ class MainAgent:
         return MainAgentResult(answer=answer)
     
 
+    @staticmethod
     def _detect_chart_type(
-        self,
         question: str,
         profile: UserProfile,
     ) -> str:
+        q = question.lower()
 
-        question = question.lower()
-
-        if "pie" in question:
+        if any(kw in q for kw in ("pie", "donut", "doughnut")):
             return "pie"
 
-        if "line" in question:
+        if any(kw in q for kw in ("line", "trend", "over time", "timeline", "time series")):
             return "line"
 
-        return profile.chart_preference
-    
+        if any(kw in q for kw in ("bar", "column", "histogram")):
+            return "bar"
+
+        return "auto"
+
+    def _resolve_chart_type(
+        self,
+        chart_type: str,
+        masked_data: list,
+    ) -> str:
+        if chart_type != "auto":
+            return chart_type
+        try:
+            import pandas as pd
+            df = pd.DataFrame(masked_data)
+            for col in df.columns:
+                lowered = col.lower()
+                if any(kw in lowered for kw in ("date", "day", "month", "year", "time")):
+                    sample = df[col].dropna().astype(str).head(50)
+                    if not sample.empty:
+                        parsed = pd.to_datetime(sample, errors="coerce")
+                        if not parsed.isna().any():
+                            return "line"
+            return "bar"
+        except Exception:
+            return "bar"
+
+    def _decide_chart(
+        self,
+        question: str,
+        masked_data: list,
+        generate_chart: bool,
+        profile: UserProfile,
+    ) -> str | None:
+        if not masked_data:
+            return None
+        try:
+            import pandas as pd
+            chart_type = self._detect_chart_type(question, profile)
+            resolved_type = self._resolve_chart_type(chart_type, masked_data)
+
+            if generate_chart:
+                decision, reason = True, "Explicit generate_chart=true override."
+            else:
+                df = pd.DataFrame(masked_data)
+                decision, reason = self._visualization_policy.should_generate_chart(
+                    question=question,
+                    dataframe=df,
+                    chart_type=chart_type,
+                )
+
+            logger.info("Chart decision: %s — %s", decision, reason)
+
+            if not decision:
+                return None
+
+            chart_path = self._viz_tool.create_chart(
+                data=masked_data[:100],
+                title=question[:60],
+                chart_type=resolved_type,
+            )
+            return chart_path
+        except Exception as e:
+            logger.warning("Chart generation failed: %s", e)
+            return None
 
     _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -473,11 +569,13 @@ class MainAgent:
         question: str,
         user_id: str,
         profile: UserProfile,
+        intent: str = "",
     ) -> MainAgentResult:
 
         sql_result = self._sql_agent.execute(
             question,
             user_id,
+            intent=intent,
         )
 
         if not sql_result.success or not sql_result.masked_rows:
@@ -492,23 +590,17 @@ class MainAgent:
             )
 
         try:
-
-            chart_type = self._detect_chart_type(
-                question,
-                profile,
-            )
-
-            chart_path = self._viz_tool.create_chart(
-                data=sql_result.masked_rows[:100],
-                title=question[:60],
-                chart_type=chart_type,
+            chart_path = self._decide_chart(
+                question=question,
+                masked_data=sql_result.masked_rows,
+                generate_chart=False,
+                profile=profile,
             )
 
             tool_output = self._to_tool_output(
                 {
-                    "chart_type": chart_type,
-                    "chart_path": chart_path,
                     "records_visualized": len(sql_result.masked_rows[:100]),
+                    "chart_path": chart_path,
                 }
             )
 
@@ -565,10 +657,15 @@ class MainAgent:
             },
         ]
 
-        answer = openai_client.chat(
-            messages=messages,
-            temperature=0.2,
-            max_tokens=500,
+        answer = observe_llm_call(
+            operation="direct_answer",
+            model=settings.openai_model,
+            prompt=messages,
+            callable=lambda: openai_client.chat(
+                messages=messages,
+                temperature=0.2,
+                max_tokens=500,
+            ),
         )
 
         return MainAgentResult(

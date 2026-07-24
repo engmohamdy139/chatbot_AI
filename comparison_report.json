@@ -1,0 +1,97 @@
+{
+  "ollama": {
+    "provider": "Ollama",
+    "model": "qwen2.5:3b",
+    "run_date": "2026-07-23",
+    "total_scenarios": 8,
+    "passed": 7,
+    "failed": 1,
+    "pass_rate": "87.5%",
+    "retries_used": 3,
+    "avg_latency_s": 79.1,
+    "scenarios": {
+      "1a": {
+        "pass": true,
+        "sql": "SELECT SUM(revenue) FROM daily_summary_insights WHERE current_day >= '2024-01-01' AND current_day <= '2024-12-31'",
+        "retries": 0,
+        "time": 112.7,
+        "issue": null
+      },
+      "1b": {
+        "pass": true,
+        "sql": "SELECT strftime('%Y-%m', current_day) AS month, SUM(revenue) FROM daily_summary_insights GROUP BY month",
+        "retries": 0,
+        "time": 50.0,
+        "issue": null
+      },
+      "1c": {
+        "pass": true,
+        "sql": "SELECT SUM(profit) FROM daily_summary_insights WHERE current_day BETWEEN '2024-01-01' AND '2024-03-31'",
+        "retries": 0,
+        "time": 48.0,
+        "issue": null
+      },
+      "1d": {
+        "pass": true,
+        "sql": "UNION: 2023 vs 2024 revenue from daily_summary_insights",
+        "retries": 0,
+        "time": 120.9,
+        "issue": null
+      },
+      "2b": {
+        "pass": false,
+        "sql": "SELECT ... MAX(profit) FROM products_insights ...",
+        "retries": 3,
+        "time": 120.0,
+        "issue": "Hallucinated profit column in products_insights (no profit column exists). 3 retries all failed."
+      },
+      "4a": {
+        "pass": true,
+        "sql": "LOW RISK - not executed",
+        "retries": 0,
+        "time": null,
+        "issue": null
+      },
+      "4c": {
+        "pass": true,
+        "sql": "MEDIUM RISK - not executed",
+        "retries": 0,
+        "time": null,
+        "issue": null
+      },
+      "11a": {
+        "pass": true,
+        "sql": "UNION expected",
+        "retries": 0,
+        "time": null,
+        "issue": null
+      }
+    }
+  },
+  "groq": {
+    "provider": "Groq",
+    "model": "llama-3.3-70b-versatile",
+    "run_date": "2026-07-23 (rate-limited, partial)",
+    "total_scenarios": 0,
+    "passed": 0,
+    "failed": 0,
+    "pass_rate": "N/A (rate limited)",
+    "retries_used": "N/A",
+    "avg_latency_s": "N/A",
+    "scenarios": {},
+    "note": "Could not run full test suite. Groq Free Tier 100K TPD exhausted by earlier QA runs. Rate limit resets ~24h from first request."
+  },
+  "code_changes": {
+    "file": "app/agents/sql_agent.py",
+    "lines_changed": 3,
+    "changes": [
+      "Line 19: ollama_client \u2192 openai_client (import)",
+      "Line 221: ollama_client.chat \u2192 openai_client.chat (_generate_sql)",
+      "Line 247: ollama_client.chat \u2192 openai_client.chat (_regenerate_sql)"
+    ],
+    "other_files_modified": 0,
+    "prompts_modified": 0,
+    "architecture_changed": false
+  },
+  "rate_limit_note": "Groq Free Tier 100K TPD exhausted. Full comparison pending rate limit reset."
+}

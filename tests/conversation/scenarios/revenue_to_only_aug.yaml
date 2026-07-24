@@ -1,0 +1,18 @@
+name: Revenue - Only Aug
+turns:
+- user: Show revenue by month for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Only aug
+  expected_question: revenue by month for Aug 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'

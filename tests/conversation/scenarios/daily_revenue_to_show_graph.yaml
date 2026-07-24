@@ -1,0 +1,18 @@
+name: Daily revenue - Show graph
+turns:
+- user: Show daily revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: day
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: day
+    time_period: '2024'
+- user: Show graph
+  expected_question: show revenue by day chart for 2024
+  expected_state:
+    metric: revenue
+    group_by: day
+    time_period: '2024'

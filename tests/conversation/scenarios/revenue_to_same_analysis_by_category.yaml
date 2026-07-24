@@ -1,0 +1,17 @@
+name: Revenue - Same analysis by category
+turns:
+- user: Show revenue by store for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+- user: Same for customers
+  expected_question: revenue by customer in 2024
+  expected_state:
+    metric: revenue
+    time_period: '2024'

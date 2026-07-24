@@ -1,0 +1,24 @@
+name: Store - Change metric - Draw
+turns:
+- user: Show revenue by store for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+- user: Use profit instead
+  expected_question: profit by store in 2024
+  expected_state:
+    metric: revenue
+    group_by: store
+    time_period: '2024'
+- user: Draw it
+  expected_question: show revenue by store chart for 2024
+  expected_state:
+    metric: revenue
+    group_by: store
+    time_period: '2024'

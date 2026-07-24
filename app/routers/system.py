@@ -4,9 +4,10 @@ import logging
 from typing import Any, Dict, List
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
-from app.core.config import settings, SCHEMA_REGISTRY
+from app.core.config import settings
 from app.core.security import audit_logger, sql_validator
 from app.infrastructure.database import database
+from app.memory.schema_cache import schema_cache
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +32,10 @@ async def health() -> Dict[str, Any]:
 
 @router.get("/schema")
 async def get_schema() -> Dict[str, Any]:
+    loaded = schema_cache.build_schema()
     return {
-        "tables": SCHEMA_REGISTRY,
-        "total_tables": len(SCHEMA_REGISTRY),
+        "tables": loaded["tables"],
+        "total_tables": len(loaded["tables"]),
     }
 
 

@@ -1,0 +1,18 @@
+name: Revenue - Compare with previous year
+turns:
+- user: Show quarterly profit for 2024
+  analysis:
+    intent: Profit Analysis
+    metric: profit
+    group_by: quarter
+    time_period: '2024'
+  expected_state:
+    metric: profit
+    group_by: quarter
+    time_period: '2024'
+- user: Compare with previous year
+  expected_question: compare profit by quarter in 2024 with previous period
+  expected_state:
+    metric: profit
+    group_by: quarter
+    time_period: '2024'

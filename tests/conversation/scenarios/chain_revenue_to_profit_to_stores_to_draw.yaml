@@ -1,0 +1,30 @@
+name: Chain — Revenue - Profit - Stores - Draw
+turns:
+- user: Show monthly revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Use profit instead
+  expected_question: profit by month in 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Same for stores
+  expected_question: revenue by store in 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Draw it
+  expected_question: show revenue by month chart for 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'

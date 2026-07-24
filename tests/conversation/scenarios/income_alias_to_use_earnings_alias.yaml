@@ -1,0 +1,18 @@
+name: Income alias - Use earnings alias
+turns:
+- user: Show monthly income for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'
+- user: Use earnings instead
+  expected_question: profit by month in 2024
+  expected_state:
+    metric: revenue
+    group_by: month
+    time_period: '2024'

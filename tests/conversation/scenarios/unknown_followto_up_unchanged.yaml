@@ -1,0 +1,15 @@
+name: Unknown follow-up unchanged
+turns:
+- user: Show revenue for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    time_period: '2024'
+- user: Interesting...
+  expected_question: Interesting...
+  expected_state:
+    metric: revenue
+    time_period: '2024'

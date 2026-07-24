@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.infrastructure.llm_client import ollama_client
+from app.observability import shutdown as langfuse_shutdown
 from app.routers import chat, system
 
 logging.basicConfig(
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     async def shutdown() -> None:
         logger.info("Sales Intelligence Chatbot shutting down")
         ollama_client.close()
+        langfuse_shutdown()
 
     return app
 

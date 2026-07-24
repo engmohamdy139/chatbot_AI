@@ -1,0 +1,11 @@
+name: Multiple sessions — Session B Profit
+session_id: session_b
+turns:
+- user: Show profit for 2023
+  analysis:
+    intent: Profit Analysis
+    metric: profit
+    time_period: '2023'
+  expected_state:
+    metric: profit
+    time_period: '2023'

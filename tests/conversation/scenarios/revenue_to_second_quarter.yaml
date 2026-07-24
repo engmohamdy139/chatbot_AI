@@ -1,0 +1,18 @@
+name: Revenue - Second quarter
+turns:
+- user: Show revenue by quarter for 2024
+  analysis:
+    intent: Revenue Analysis
+    metric: revenue
+    group_by: quarter
+    time_period: '2024'
+  expected_state:
+    metric: revenue
+    group_by: quarter
+    time_period: '2024'
+- user: Only q2
+  expected_question: revenue by quarter for Q2 2024
+  expected_state:
+    metric: revenue
+    group_by: quarter
+    time_period: '2024'
